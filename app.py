@@ -1,38 +1,55 @@
 import streamlit as st
-import matplotlib.pyplot as plt
-from matplotlib.sankey import Sankey
+import plotly.graph_objects as go
 
-# Function to create Mass Balance Sankey diagram
-def create_mass_balance_sankey():
-    fig, ax = plt.subplots(figsize=(8, 4))
-    sankey = Sankey(ax=ax, unit=None)
-    sankey.add(flows=[100, -90, -10],
-               labels=['Iron Ore', 'Pellets', 'Waste'],
-               orientations=[0, 1, -1],
-               facecolor='blue', alpha=0.6)
-    sankey.finish()
-    plt.title('Mass Balance - Pelletization Process')
-    return fig
+# Streamlit App Title
+st.title("Pelletization Process - Sankey Diagram")
 
-# Function to create Energy Balance Sankey diagram
-def create_energy_balance_sankey():
-    fig, ax = plt.subplots(figsize=(8, 4))
-    sankey = Sankey(ax=ax, unit=None)
-    sankey.add(flows=[500, -300, -150, -50],
-               labels=['Energy Input', 'Useful Energy', 'Heat Loss', 'Other Losses'],
-               orientations=[0, 1, -1, 0],
-               facecolor='green', alpha=0.6)
-    sankey.finish()
-    plt.title('Energy Balance - Pelletization Process')
-    return fig
+# Define nodes
+nodes = [
+    "Iron Ore Fines", "Bentonite", "Limestone", "Coke", "Water",  # Inputs
+    "RM Input",  # Combined Raw Material Input
+    "Hardened Pellets", "Sinter Lumps", "Dust/Fines", "Return Fines", "Slag", "Off-Gas Particulates"  # Outputs
+]
 
-# Streamlit App
-st.title("Pelletization Process - Sankey Diagrams")
+# Define node indices
+node_indices = {name: i for i, name in enumerate(nodes)}
 
-st.header("Mass Balance")
-mass_fig = create_mass_balance_sankey()
-st.pyplot(mass_fig)
+# Define links (source, target, value)
+links = [
+    # Inputs to RM Input
+    (node_indices["Iron Ore Fines"], node_indices["RM Input"], 1000),
+    (node_indices["Bentonite"], node_indices["RM Input"], 20),
+    (node_indices["Limestone"], node_indices["RM Input"], 80),
+    (node_indices["Coke"], node_indices["RM Input"], 70),
+    (node_indices["Water"], node_indices["RM Input"], 50),
 
-st.header("Energy Balance")
-energy_fig = create_energy_balance_sankey()
-st.pyplot(energy_fig)
+    # RM Input to Outputs
+    (node_indices["RM Input"], node_indices["Hardened Pellets"], 850),
+    (node_indices["RM Input"], node_indices["Sinter Lumps"], 235),
+    (node_indices["RM Input"], node_indices["Dust/Fines"], 20),
+    (node_indices["RM Input"], node_indices["Return Fines"], 70),
+    (node_indices["RM Input"], node_indices["Slag"], 30),
+    (node_indices["RM Input"], node_indices["Off-Gas Particulates"], 15),
+]
+
+# Create Sankey diagram
+fig = go.Figure(data=[go.Sankey(
+    node=dict(
+        pad=15,
+        thickness=20,
+        line=dict(color="black", width=0.5),
+        label=nodes,
+        color="rgba(31, 119, 180, 0.8)"
+    ),
+    link=dict(
+        source=[link[0] for link in links],
+        target=[link[1] for link in links],
+        value=[link[2] for link in links],
+        color="rgba(174, 199, 232, 0.6)"
+    )
+)])
+
+fig.update_layout(title_text="Pelletization Process - Mass Balance Sankey", font_size=12)
+
+# Display in Streamlit
+st.plotly_chart(fig)
